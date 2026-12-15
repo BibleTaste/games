@@ -15,27 +15,30 @@
 
   <header>
     <h1 class="retro-title">BIBLE TASTE<br>GAMES</h1>
-    <div class="subtitle">🕹️ わくわくゲームセンター 🕹️</div>
-    <div><button type="button" id="soundBtn" class="sound-toggle">🎵 音声を有効化</button></div>
+    <div class="subtitle" data-i18n="subtitle">🕹️ わくわくゲームセンター 🕹️</div>
+    <div class="header-controls">
+      <div id="lang-switch"></div>
+      <button type="button" id="soundBtn" class="sound-toggle">🎵 音声を有効化</button>
+    </div>
   </header>
 
   <main class="game-list">
 
     <!-- ゲームを追加するときは、この article をコピーして theme クラスと href を変更 -->
     <article class="card game-card game-card--ark">
-      <h2 class="game-title">ノアの箱舟ゲーム</h2>
-      <p class="game-description">
+      <h2 class="game-title" data-i18n="arkTitle">ノアの箱舟ゲーム</h2>
+      <p class="game-description" data-i18n="arkDesc">
         やってきた動物を乗せるか、乗せないか選ぶだけの簡単ゲームだよ
       </p>
-      <a href="ark_game.html" class="btn btn--block btn--pink play-btn">遊ぶ (PLAY)</a>
+      <a href="ark_game.html" class="btn btn--block btn--pink play-btn" data-i18n="playBtn">遊ぶ (PLAY)</a>
     </article>
 
     <article class="card game-card game-card--eden">
-      <h2 class="game-title">エデンの園ゲーム</h2>
-      <p class="game-description">
+      <h2 class="game-title" data-i18n="edenTitle">エデンの園ゲーム</h2>
+      <p class="game-description" data-i18n="edenDesc">
         エデンの園にやってきた人たちを天使で追い返すだけの簡単ゲームだよ
       </p>
-      <a href="eden_game.html" class="btn btn--block btn--green play-btn">遊ぶ (PLAY)</a>
+      <a href="eden_game.html" class="btn btn--block btn--green play-btn" data-i18n="playBtn">遊ぶ (PLAY)</a>
     </article>
 
   </main>
@@ -45,6 +48,7 @@
   </footer>
 
   <script src="js/audio.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/index.js"></script>
 </body>
 </html>
