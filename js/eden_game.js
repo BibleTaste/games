@@ -20,6 +20,13 @@
       title: 'エデンの園：防衛戦',
       backBtn: '👈 ゲーム一覧に戻る',
       restartBtn: '難易度選択に戻る',
+      pauseBtn: '⏸️ 一時停止',
+      resumeBtn: '▶️ 再開',
+      soundOn: '🔊 音: ON',
+      soundOff: '🔇 音: OFF',
+      pausedTitle: '一時停止中',
+      pausedDesc: '画面クリックか「再開」ボタンで続けられます',
+      howToPlay: '🪽 天使を上下にドラッグして防衛！ ⚔️ 巨人は炎の剣で倒そう！',
       infoText: '⚠️ 1人でも通過で即ゲームオーバー！ | 追い返し+10 / 剣撃破+0 / 巨人撃破+50',
       score: 'スコア',
       lives: '防衛ライフ',
@@ -31,6 +38,7 @@
       gameClearTitle: '{0}年間を守り抜きました！',
       gameClearDesc: '大洪水がすべてを流し去り、天使たちは天へと帰還しました。',
       gameClearScore: '最終防衛スコア: {0} 点',
+      gameClearRetry: '画面クリックか「難易度選択に戻る」でもう一度遊べます',
       selectDifficulty: '難易度を選んでください',
       level1Name: 'レベル 1', level1Desc: '幼稚園の子でもできるレベル（とてもやさしい）',
       level2Name: 'レベル 2', level2Desc: '小学生の子でもできるレベル（ふつう）',
@@ -41,6 +49,13 @@
       title: 'えでんのその：ぼうえいせん',
       backBtn: '👈 げーむ いちらんに もどる',
       restartBtn: 'むずかしさ えらびにもどる',
+      pauseBtn: '⏸️ いちじていし',
+      resumeBtn: '▶️ さいかい',
+      soundOn: '🔊 おと: ON',
+      soundOff: '🔇 おと: OFF',
+      pausedTitle: 'いちじていしちゅう',
+      pausedDesc: 'がめんを おすか 「さいかい」ぼたんで つづけられるよ',
+      howToPlay: '🪽 てんしを じょうげに うごかして まもろう！ ⚔️ きょじんは ほのおの けんで たおそう！',
       infoText: '⚠️ 1にんでも とおったら ゲームオーバー！ | おいかえし+10 / けん+0 / きょじん+50',
       score: 'すこあ',
       lives: 'らいふ',
@@ -52,6 +67,7 @@
       gameClearTitle: '{0}ねんかんを まもりぬきました！',
       gameClearDesc: 'おおみずが すべてを ながし、てんしたちは てんへ かえりました。',
       gameClearScore: 'さいしゅう すこあ: {0} てん',
+      gameClearRetry: 'がめんを おすか 「むずかしさ えらびにもどる」で もういちど あそべるよ',
       selectDifficulty: 'むずかしさを えらんでね',
       level1Name: 'れべる 1', level1Desc: 'ようちえんの こでも できる（とてもやさしい）',
       level2Name: 'れべる 2', level2Desc: 'しょうがくせいの こでも できる（ふつう）',
@@ -62,6 +78,13 @@
       title: 'Garden of Eden: Defense',
       backBtn: '👈 Back to Games',
       restartBtn: 'Select Difficulty',
+      pauseBtn: '⏸️ Pause',
+      resumeBtn: '▶️ Resume',
+      soundOn: '🔊 Sound: ON',
+      soundOff: '🔇 Sound: OFF',
+      pausedTitle: 'PAUSED',
+      pausedDesc: "Click screen or press 'Resume' to continue",
+      howToPlay: '🪽 Drag angels up & down to defend! ⚔️ Defeat giants with the flaming sword!',
       infoText: '⚠️ Game Over if 1 passes! | Repel +10 / Sword +0 / Nephilim +50',
       score: 'Score',
       lives: 'Lives',
@@ -73,6 +96,7 @@
       gameClearTitle: 'Defended for {0} Years!',
       gameClearDesc: 'The Great Flood swept everything away, and angels ascended.',
       gameClearScore: 'Final Defense Score: {0}',
+      gameClearRetry: "Click screen or press 'Select Difficulty' to play again",
       selectDifficulty: 'Select Difficulty Level',
       level1Name: 'Level 1', level1Desc: 'Kindergarten Level (Very Easy)',
       level2Name: 'Level 2', level2Desc: 'Elementary School Level (Normal)',
@@ -103,13 +127,13 @@
   };
 
   /** 難易度選択ボタン（キャンバス上に描画・判定） */
-  const DIFF_BTN_X = 150;
-  const DIFF_BTN_W = 500;
+  const DIFF_BTN_X = 80;
+  const DIFF_BTN_W = 640;
   const DIFF_BUTTONS = [
-    { id: '1',     keyName: 'level1Name',     keyDesc: 'level1Desc',     y: 150, height: 60, color: '#00e676' },
-    { id: '2',     keyName: 'level2Name',     keyDesc: 'level2Desc',     y: 225, height: 60, color: '#00c2cb' },
-    { id: '3',     keyName: 'level3Name',     keyDesc: 'level3Desc',     y: 300, height: 60, color: '#ff66c4' },
-    { id: 'angel', keyName: 'levelAngelName', keyDesc: 'levelAngelDesc', y: 375, height: 60, color: '#ff3131' }
+    { id: '1',     keyName: 'level1Name',     keyDesc: 'level1Desc',     y: 155, height: 64, color: '#00c853' },
+    { id: '2',     keyName: 'level2Name',     keyDesc: 'level2Desc',     y: 233, height: 64, color: '#00acc1' },
+    { id: '3',     keyName: 'level3Name',     keyDesc: 'level3Desc',     y: 311, height: 64, color: '#ec407a' },
+    { id: 'angel', keyName: 'levelAngelName', keyDesc: 'levelAngelDesc', y: 389, height: 64, color: '#e53935' }
   ];
 
   // ---------------------------------------------------------
@@ -136,14 +160,18 @@
     descend:        { type: 'sine',     vol: 0.2,  dur: 0.8,  sweep: [261.63, 523.25, 'exp'] },
     select:         { type: 'sine',     vol: 0.2,  dur: 0.1,  sweep: [440, 880, 'exp'] }
   };
-  const playSE = name => GameAudio.play(SE[name]);
+  const MUTE_STORAGE_KEY = 'bibleGames.eden.muted';
+  let isMuted = false;
+  try { isMuted = localStorage.getItem(MUTE_STORAGE_KEY) === '1'; } catch (_) { /* 無視 */ }
+
+  const playSE = name => { if (!isMuted) GameAudio.play(SE[name]); };
 
   const BGM_NORMAL = [220, 261.63, 293.66, 329.63, 293.66, 261.63];
   const BGM_HURRY  = [220, 233.08, 220, 207.65, 220, 233.08];
   let bgmStep = 0;
 
   const bgm = GameAudio.createLoop(400, () => {
-    if (game.phase !== 'play' || document.hidden) return null;
+    if (isMuted || game.phase !== 'play' || game.paused || document.hidden) return null;
     const notes = isLastYears(getYear()) ? BGM_HURRY : BGM_NORMAL;
     return { type: 'sine', vol: 0.03, volEnd: 0.001, volCurve: 'exp', dur: 0.35, notes: [[0, notes[bgmStep++ % notes.length]]] };
   });
@@ -156,6 +184,7 @@
   // ---------------------------------------------------------
   const game = {
     phase: 'select',
+    paused: false,
     difficulty: null,
     score: 0,
     lives: 1,
@@ -762,7 +791,15 @@
         resetGame();
         return;
 
+      case 'clear':
+        if (game.floodX > W + 100) resetGame();
+        return;
+
       case 'play':
+        if (game.paused) {
+          setPaused(false);
+          return;
+        }
         for (const angel of angels) {
           if (!angel.isDragging && Math.hypot(pos.x - angel.x, pos.y - angel.y) < angel.radius + 20) {
             angel.isDragging = true;
@@ -772,13 +809,13 @@
           }
         }
         return;
-      // descend / clear は操作不可
+      // descend は操作不可
     }
   }
 
   function handleMove(e) {
     const drag = activeDrags.get(e.pointerId);
-    if (!drag || game.phase !== 'play') return;
+    if (!drag || game.phase !== 'play' || game.paused) return;
     const pos = toCanvasPos(e.clientX, e.clientY);
     const { angel, offsetY } = drag;
     angel.y = Math.max(angel.radius, Math.min(H - angel.radius, pos.y - offsetY));
@@ -797,11 +834,38 @@
   window.addEventListener('pointercancel', handleEnd);
 
   // ---------------------------------------------------------
-  // 開始 / リセット
+  // 開始 / リセット / ポーズ / ミュート
   // ---------------------------------------------------------
+  const btnPause = document.getElementById('btn-pause');
+  const btnMute = document.getElementById('btn-mute');
+
+  function updateControlButtons() {
+    btnPause.disabled = game.phase !== 'play';
+    btnPause.textContent = t(game.paused ? 'resumeBtn' : 'pauseBtn');
+    btnMute.textContent = t(isMuted ? 'soundOff' : 'soundOn');
+  }
+
+  function setPaused(paused) {
+    if (game.phase !== 'play') return;
+    game.paused = paused;
+    if (paused) clearDrags();
+    updateControlButtons();
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    try { localStorage.setItem(MUTE_STORAGE_KEY, isMuted ? '1' : '0'); } catch (_) { /* 無視 */ }
+    if (!isMuted) {
+      GameAudio.init();
+      bgm.start();
+    }
+    updateControlButtons();
+  }
+
   function startGame(difficultyKey) {
     Object.assign(game, {
       phase: 'descend',
+      paused: false,
       difficulty: difficultyKey,
       score: 0,
       lives: 1,
@@ -818,14 +882,17 @@
     angels[1].x = angels[1].targetX; angels[1].y = -120; angels[1].ascending = false;
 
     playSE('descend');
+    updateControlButtons();
   }
 
   /** 難易度選択画面へ戻る */
   function resetGame() {
     clearDrags();
     game.phase = 'select';
+    game.paused = false;
     game.humans = [];
     game.slashed = [];
+    updateControlButtons();
   }
 
   // ---------------------------------------------------------
@@ -845,6 +912,7 @@
       game.phase = 'play';
       angels[0].y = angels[0].targetY;
       angels[1].y = angels[1].targetY;
+      updateControlButtons();
     }
   }
 
@@ -880,9 +948,11 @@
     if (game.elapsed >= GAME_CONFIG.TOTAL_TIME_SEC) {
       game.elapsed = GAME_CONFIG.TOTAL_TIME_SEC;
       game.phase = 'clear';
+      game.paused = false;
       clearDrags();
       playSE('flood');
       angels.forEach(a => { a.ascending = true; });
+      updateControlButtons();
     }
 
     const year = getYear();
@@ -920,8 +990,10 @@
         game.humans.splice(i, 1);
         game.lives = 0;
         game.phase = 'over';
+        game.paused = false;
         clearDrags();
         playSE('damage');
+        updateControlButtons();
         continue;
       }
 
@@ -965,28 +1037,36 @@
     ctx.fillRect(0, 0, W, H);
 
     ctx.fillStyle = '#ffde59';
-    ctx.font = font('bold', 26);
+    ctx.font = font('bold', 28);
     ctx.textAlign = 'center';
-    ctx.fillText(t('selectDifficulty'), W / 2, 85);
+    ctx.fillText(t('selectDifficulty'), W / 2, 72);
+
+    ctx.fillStyle = '#e0f7fa';
+    ctx.font = font(700, 15);
+    ctx.fillText(t('howToPlay'), W / 2, 114);
 
     for (const btn of DIFF_BUTTONS) {
       ctx.save();
       ctx.fillStyle = btn.color;
       ctx.beginPath();
-      ctx.roundRect(DIFF_BTN_X, btn.y, DIFF_BTN_W, btn.height, 12);
+      ctx.roundRect(DIFF_BTN_X, btn.y, DIFF_BTN_W, btn.height, 14);
       ctx.fill();
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = font(900, 20);
-      ctx.textAlign = 'left';
-      ctx.fillText(t(btn.keyName), DIFF_BTN_X + 25, btn.y + 36);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
 
-      ctx.font = font(700, 13);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = font(900, 22);
+      ctx.textAlign = 'left';
+      ctx.fillText(t(btn.keyName), DIFF_BTN_X + 24, btn.y + 40);
+
+      ctx.font = font(700, 15);
       ctx.textAlign = 'right';
-      ctx.fillText(t(btn.keyDesc), DIFF_BTN_X + DIFF_BTN_W - 20, btn.y + 36);
+      ctx.fillText(t(btn.keyDesc), DIFF_BTN_X + DIFF_BTN_W - 22, btn.y + 39);
       ctx.restore();
     }
   }
@@ -1079,7 +1159,25 @@
 
       ctx.fillStyle = '#fff';
       ctx.fillText(t('gameClearScore', game.score), W / 2, H / 2 + 50);
+      ctx.font = font(700, 14);
+      ctx.fillText(t('gameClearRetry'), W / 2, H / 2 + 88);
     }
+  }
+
+  function drawPauseOverlay() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 12, 22, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffde59';
+    ctx.font = font(900, 36);
+    ctx.fillText(t('pausedTitle'), W / 2, H / 2 - 12);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font(700, 16);
+    ctx.fillText(t('pausedDesc'), W / 2, H / 2 + 30);
+    ctx.restore();
   }
 
   function drawDescendRays() {
@@ -1117,6 +1215,7 @@
 
     drawHUD(year, lastYears);
     drawEndOverlay(year);
+    if (game.phase === 'play' && game.paused) drawPauseOverlay();
   }
 
   // ---------------------------------------------------------
@@ -1129,12 +1228,15 @@
     lastTime = now;
     const step = dt * 60;
 
-    if (game.phase !== 'select') angels.forEach(a => a.update(step));
+    if (game.phase !== 'select' && !game.paused) angels.forEach(a => a.update(step));
 
     switch (game.phase) {
       case 'select':  drawDifficultyScreen(); break;
       case 'descend': updateDescend(step); break;
-      case 'play':    updatePlay(dt, step); break;
+      case 'play':
+        if (game.paused) draw(getYear(), isLastYears(getYear()));
+        else updatePlay(dt, step);
+        break;
       case 'over':    draw(getYear(), false); break;
       case 'clear':   updateFlood(step); draw(GAME_CONFIG.TOTAL_YEARS, true); break;
     }
@@ -1145,8 +1247,28 @@
   // 初期化
   // ---------------------------------------------------------
   document.getElementById('btn-restart').addEventListener('click', resetGame);
+  btnPause.addEventListener('click', () => setPaused(!game.paused));
+  btnMute.addEventListener('click', toggleMute);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game.phase === 'play' && !game.paused) setPaused(true);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (game.phase === 'play' && (e.key === ' ' || e.key.toLowerCase() === 'p')) {
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      e.preventDefault();
+      setPaused(!game.paused);
+    }
+  });
+
   i18n.init(document.getElementById('lang-switch'));
   document.title = `${t('title')} - BIBLE TASTE GAMES`;
-  i18n.onChange(() => { document.title = `${t('title')} - BIBLE TASTE GAMES`; });
+  updateControlButtons();
+  i18n.onChange(() => {
+    document.title = `${t('title')} - BIBLE TASTE GAMES`;
+    updateControlButtons();
+  });
   requestAnimationFrame(frame);
 })();

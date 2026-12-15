@@ -84,6 +84,7 @@ body {
   border-radius: 12px;
   box-shadow: 0 4px 0 var(--c-ink);
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
@@ -125,6 +126,7 @@ body {
   border: 2px solid transparent;
   border-radius: 10px;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .lang-btn.active {
@@ -140,4 +142,11 @@ body {
   font-size: 0.8rem;
   color: #a0a0a0;
   text-align: center;
+}
+
+/* ---------- アクセシビリティ: フォーカス可視化 ---------- */
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--c-yellow);
+  outline-offset: 2px;
 }

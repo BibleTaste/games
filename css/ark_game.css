@@ -61,12 +61,25 @@ body.error-bg .instructions {
   border-radius: 10px;
   box-shadow: 0 3px 0 var(--c-ink);
   cursor: pointer;
+  touch-action: manipulation;
 }
 .level-btn.active {
   background-color: var(--c-yellow);
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--c-ink);
 }
+
+.best-time-badge {
+  margin-bottom: 10px;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #5d4037;
+  background-color: #fff3e0;
+  border: 2.5px solid var(--c-ink);
+  border-radius: 999px;
+}
+.best-time-badge:empty { display: none; }
 
 /* 箱舟 */
 .ark-container {
@@ -115,6 +128,7 @@ body.error-bg .instructions {
 }
 
 .ark-card {
+  position: relative;
   padding: 4px 2px;
   font-size: 0.8rem;
   font-weight: 900;
@@ -123,6 +137,34 @@ body.error-bg .instructions {
   background-color: #ffffff;
   border: 2.5px solid var(--c-ink);
   border-radius: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.ark-card--clean {
+  background-color: #fffde7;
+  border-color: #f9a825;
+}
+.ark-card--clean::after {
+  content: '✨';
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+.ark-card.is-visiting {
+  background-color: #fff59d;
+  border-color: #ff6f00;
+  box-shadow: 0 0 0 3px var(--c-yellow);
+  transform: scale(1.04);
+  z-index: 1;
+}
+.ark-card.just-boarded {
+  animation: cardPop 0.35s ease;
+}
+@keyframes cardPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.12); background-color: #b9f6ca; }
+  100% { transform: scale(1); }
 }
 .ark-card .emoji {
   display: block;
@@ -179,6 +221,17 @@ body.error-bg .instructions {
   border-radius: 12px;
   box-shadow: 3px 3px 0 var(--c-ink);
   animation: popIn 0.3s ease;
+}
+.new-record-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  color: var(--c-ink);
+  background-color: var(--c-yellow);
+  border: 2px solid var(--c-ink);
+  border-radius: 8px;
+  vertical-align: middle;
 }
 @keyframes popIn {
   from { transform: scale(0.8); opacity: 0; }

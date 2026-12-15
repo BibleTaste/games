@@ -16,7 +16,7 @@
       instructions:
         '動物が1匹ずつやってくるよ！<br>' +
         '箱舟にまだ乗れるなら<strong>「乗せる」</strong>、もう定員がいっぱいなら<strong>「帰ってもらう」</strong>を選ぼう！<br>' +
-        '<small>⚠️ <strong>ネフィリム</strong>が来たらどんなときも<strong>「帰ってもらう」</strong>を選ぼう！</small>',
+        '<small>⚠️ <strong>ネフィリム</strong>は必ず<strong>「帰ってもらう」</strong>！ ✨ 清い動物は<strong>オス3・メス4</strong>。</small>',
       board: '🚢 乗せる', reject: '👋 帰ってもらう', start: '▶️ スタート！', reset: '🔄 最初から遊ぶ',
       promptStart: '「スタート！」を押してゲームを開始しよう！',
       levelStart: n => `レベル${n === 4 ? 'ノア' : n} スタート！`,
@@ -31,6 +31,8 @@
       failFull: (name, g) => `失敗！ ${name}の${g}はもう定員がいっぱいです！`,
       failRoom: (name, g) => `失敗！ ${name}の${g}はまだ乗せられました！`,
       clearLabel: '⏱️ クリアタイム',
+      bestTime: str => `🏆 ベストタイム: ${str}`,
+      newRecord: 'NEW RECORD!',
       time: (m, s) => (m > 0 ? `${m}分${s}秒` : `${s}秒`)
     },
     kana: {
@@ -40,7 +42,7 @@
       instructions:
         'どうぶつが 1ひきずつ やってくるよ！<br>' +
         'はこぶねに まだのれるなら<strong>「のせる」</strong>、もう いっぱいなら<strong>「かえってもらう」</strong>を えらぼう！<br>' +
-        '<small>⚠️ <strong>ねふぃりむ</strong>が きたら かならず <strong>「かえってもらう」</strong>を えらんでね！</small>',
+        '<small>⚠️ <strong>ねふぃりむ</strong>は かならず<strong>「かえってもらう」</strong>！ ✨ きよい どうぶつは<strong>おす3・めす4</strong>。</small>',
       board: '🚢 のせる', reject: '👋 かえってもらう', start: '▶️ すたーと！', reset: '🔄 もういちど あそぶ',
       promptStart: '「すたーと！」を おしてね！',
       levelStart: n => `れべる ${n === 4 ? 'のあ' : n} すたーと！`,
@@ -55,6 +57,8 @@
       failFull: (name, g) => `しっぱい！ ${name}の ${g}は もう いっぱいです！`,
       failRoom: (name, g) => `しっぱい！ ${name}の ${g}は まだ のせられました！`,
       clearLabel: '⏱️ くりあたいむ',
+      bestTime: str => `🏆 べすとたいむ: ${str}`,
+      newRecord: 'しんきろく！',
       time: (m, s) => (m > 0 ? `${m}ふん${s}びょう` : `${s}びょう`)
     },
     en: {
@@ -79,6 +83,8 @@
       failFull: (name, g) => `Failed! ${name} (${g}) is already full!`,
       failRoom: (name, g) => `Failed! ${name} (${g}) still had room!`,
       clearLabel: '⏱️ Clear Time',
+      bestTime: str => `🏆 Best Time: ${str}`,
+      newRecord: 'NEW RECORD!',
       time: (m, s) => (m > 0 ? `${m}m ${s}s` : `${s}s`)
     }
   };
@@ -157,6 +163,7 @@
     id,
     name: { ja, kana, en },
     emoji,
+    isClean: kind === 'clean',
     isForbidden: kind === 'forbidden',
     maxMale:   kind === 'forbidden' ? 0 : kind === 'clean' ? 3 : 1,
     maxFemale: kind === 'forbidden' ? 0 : kind === 'clean' ? 4 : 1
@@ -198,6 +205,7 @@
     arkGrid: $('ark-grid'),
     message: $('message'),
     clearTime: $('clear-time-display'),
+    bestTime: $('best-time-display'),
     card: $('v-card'),
     vEmoji: $('v-emoji'),
     vName: $('v-name'),
@@ -226,8 +234,30 @@
     isAnimating: false,
     startTime: 0,
     elapsedSec: null,
+    isNewRecord: false,
     timers: []
   };
+
+  const BEST_TIME_KEY = 'bibleGames.ark.bestTimes';
+
+  function loadBestTimes() {
+    try { return JSON.parse(localStorage.getItem(BEST_TIME_KEY) || '{}'); } catch (_) { return {}; }
+  }
+
+  function saveBestTime(level, sec) {
+    const times = loadBestTimes();
+    const prev = times[level];
+    if (prev !== undefined && sec >= prev) return false;
+    times[level] = sec;
+    try { localStorage.setItem(BEST_TIME_KEY, JSON.stringify(times)); } catch (_) { /* 保存不可でも動作継続 */ }
+    return true;
+  }
+
+  function formatSec(sec) {
+    const minutes = Math.floor(sec / 60);
+    const seconds = (sec % 60).toFixed(1);
+    return t('time', minutes, seconds);
+  }
 
   function schedule(fn, ms) {
     const id = setTimeout(() => {
@@ -264,14 +294,18 @@
     el.vName.textContent = g ? `${animalName(state.visitor)} ${g}` : animalName(state.visitor);
   }
 
+  function renderBestTime() {
+    const best = loadBestTimes()[state.level];
+    el.bestTime.textContent = best !== undefined ? t('bestTime', formatSec(best)) : '';
+  }
+
   function renderClearTime() {
     if (state.elapsedSec === null) {
       el.clearTime.innerHTML = '';
       return;
     }
-    const minutes = Math.floor(state.elapsedSec / 60);
-    const seconds = (state.elapsedSec % 60).toFixed(1);
-    el.clearTime.innerHTML = `<div class="clear-time">${t('clearLabel')}: ${t('time', minutes, seconds)}</div>`;
+    const badge = state.isNewRecord ? `<span class="new-record-badge">${t('newRecord')}</span>` : '';
+    el.clearTime.innerHTML = `<div class="clear-time">${t('clearLabel')}: ${formatSec(state.elapsedSec)}${badge}</div>`;
   }
 
   function genderBadge(kind, count, max) {
@@ -281,21 +315,37 @@
     return `<span class="${cls}${multi ? ' count-text' : ''}">${multi ? `${label}${count}/${max}` : label}</span>`;
   }
 
-  function renderArk() {
+  function highlightVisitorCard({ scroll = false } = {}) {
+    el.arkGrid.querySelectorAll('.ark-card.is-visiting').forEach(c => c.classList.remove('is-visiting'));
+    if (!state.visitor || state.visitor.isForbidden || state.isGameOver) return;
+    const card = el.arkGrid.querySelector(`.ark-card[data-animal-id="${state.visitor.id}"]`);
+    if (!card) return;
+    card.classList.add('is-visiting');
+    if (scroll) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderArk(justBoardedId = null) {
     el.arkTitle.textContent = t('arkTitle', state.onboardCount, state.totalTarget);
 
     el.arkGrid.innerHTML = state.activeAnimals
       .filter(a => !a.isForbidden)
       .map(a => {
         const s = state.ark[a.id];
+        const cls = [
+          'ark-card',
+          a.isClean ? 'ark-card--clean' : '',
+          a.id === justBoardedId ? 'just-boarded' : ''
+        ].filter(Boolean).join(' ');
         return `
-          <div class="ark-card">
+          <div class="${cls}" data-animal-id="${a.id}">
             <span class="emoji">${a.emoji}</span>
             <div class="animal-name">${animalName(a)}</div>
             <div class="genders">${genderBadge('male', s.male, a.maxMale)} ${genderBadge('female', s.female, a.maxFemale)}</div>
           </div>`;
       })
       .join('');
+
+    highlightVisitorCard();
   }
 
   /** 言語が変わったとき: 動的に作るテキストを更新 */
@@ -304,6 +354,7 @@
     if (!state.isGameStarted && !state.isGameOver) setMessage(t('promptStart'));
     renderArk();
     updateVisitorName();
+    renderBestTime();
     renderClearTime();
   }
 
@@ -332,6 +383,7 @@
     state.isAnimating = false;
     state.visitor = null;
     state.elapsedSec = null;
+    state.isNewRecord = false;
 
     state.activeAnimals = shuffle(ALL_ANIMALS.slice(0, LEVEL_SIZES[state.level]));
     state.totalTarget = state.activeAnimals.reduce((sum, a) => sum + a.maxMale + a.maxFemale, 0);
@@ -350,6 +402,7 @@
     enableButtons(false);
 
     setMessage(t('promptStart'));
+    renderBestTime();
     renderArk();
   }
 
@@ -396,6 +449,7 @@
     el.vEmoji.textContent = state.visitor.emoji;
     updateVisitorName();
     el.card.classList.add('walk-in');
+    highlightVisitorCard({ scroll: true });
 
     playSE('appear');
     state.isAnimating = false;
@@ -442,7 +496,7 @@
 
     const info = max > 1 ? t('countInfo', now, max) : '';
     setMessage(t('boarded', name, g, info), 'success');
-    renderArk();
+    renderArk(id);
 
     if (state.onboardCount === state.totalTarget) {
       setMessage(t('allDone'), 'success');
@@ -461,11 +515,14 @@
       el.body.classList.add('success-bg');
       el.rainbow.style.display = 'block';
       state.elapsedSec = (Date.now() - state.startTime) / 1000;
+      state.isNewRecord = saveBestTime(state.level, state.elapsedSec);
+      renderBestTime();
       renderClearTime();
     } else {
       el.body.classList.add('error-bg');
       schedule(() => el.ark.classList.add('sinking'), 300);
     }
+    highlightVisitorCard();
   }
 
   // ---------------------------------------------------------
@@ -476,6 +533,26 @@
   el.btnBoard.addEventListener('click', () => handleChoice(true));
   el.btnReject.addEventListener('click', () => handleChoice(false));
   el.btnReset.addEventListener('click', resetGame);
+
+  // キーボード操作（←/A/Y: 乗せる, →/D/N: 帰ってもらう, Enter/Space: 開始）
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = e.key.toLowerCase();
+    if (state.isGameStarted && !state.isGameOver && !state.isAnimating) {
+      if (key === 'arrowleft' || key === 'a' || key === 'y') {
+        e.preventDefault();
+        handleChoice(true);
+      } else if (key === 'arrowright' || key === 'd' || key === 'n') {
+        e.preventDefault();
+        handleChoice(false);
+      }
+    } else if (!state.isGameStarted && !state.isGameOver && (key === 'enter' || key === ' ')) {
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      e.preventDefault();
+      GameAudio.init();
+      startGame();
+    }
+  });
 
   i18n.onChange(refreshLanguage);
   i18n.init($('lang-switch'));
