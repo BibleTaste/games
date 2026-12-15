@@ -18,6 +18,7 @@
   const I18N = {
     ja: {
       title: 'エデンの園：防衛戦',
+      backBtn: '👈 ゲーム一覧に戻る',
       restartBtn: '難易度選択に戻る',
       infoText: '⚠️ 1人でも通過で即ゲームオーバー！ | 追い返し+10 / 剣撃破+0 / 巨人撃破+50',
       score: 'スコア',
@@ -38,6 +39,7 @@
     },
     kana: {
       title: 'えでんのその：ぼうえいせん',
+      backBtn: '👈 げーむ いちらんに もどる',
       restartBtn: 'むずかしさ えらびにもどる',
       infoText: '⚠️ 1にんでも とおったら ゲームオーバー！ | おいかえし+10 / けん+0 / きょじん+50',
       score: 'すこあ',
@@ -58,6 +60,7 @@
     },
     en: {
       title: 'Garden of Eden: Defense',
+      backBtn: '👈 Back to Games',
       restartBtn: 'Select Difficulty',
       infoText: '⚠️ Game Over if 1 passes! | Repel +10 / Sword +0 / Nephilim +50',
       score: 'Score',
@@ -100,6 +103,8 @@
   };
 
   /** 難易度選択ボタン（キャンバス上に描画・判定） */
+  const DIFF_BTN_X = 150;
+  const DIFF_BTN_W = 500;
   const DIFF_BUTTONS = [
     { id: '1',     keyName: 'level1Name',     keyDesc: 'level1Desc',     y: 150, height: 60, color: '#00e676' },
     { id: '2',     keyName: 'level2Name',     keyDesc: 'level2Desc',     y: 225, height: 60, color: '#00c2cb' },
@@ -138,7 +143,7 @@
   let bgmStep = 0;
 
   const bgm = GameAudio.createLoop(400, () => {
-    if (game.phase !== 'play') return null;
+    if (game.phase !== 'play' || document.hidden) return null;
     const notes = isLastYears(getYear()) ? BGM_HURRY : BGM_NORMAL;
     return { type: 'sine', vol: 0.03, volEnd: 0.001, volCurve: 'exp', dur: 0.35, notes: [[0, notes[bgmStep++ % notes.length]]] };
   });
@@ -319,11 +324,11 @@
       this.rotRight = 0;
     }
 
-    update() {
-      this.life--;
-      this.x += 0.5;
-      this.rotLeft -= 0.15;
-      this.rotRight += 0.15;
+    update(step) {
+      this.life -= step;
+      this.x += 0.5 * step;
+      this.rotLeft -= 0.15 * step;
+      this.rotRight += 0.15 * step;
     }
 
     draw() {
@@ -398,10 +403,10 @@
 
     push() { this.pushAnim = 12; }
 
-    update() {
-      this.wingAngle += 0.05;
-      if (this.ascending) this.y -= 2.5;
-      if (this.pushAnim > 0) this.pushAnim--;
+    update(step) {
+      this.wingAngle += 0.05 * step;
+      if (this.ascending) this.y -= 2.5 * step;
+      if (this.pushAnim > 0) this.pushAnim = Math.max(0, this.pushAnim - step);
     }
 
     draw() {
@@ -497,7 +502,7 @@
   // ---------------------------------------------------------
   const sword = { x: DEFENSE_X, y: 250, angle: 0, length: 60, t: 0 };
 
-  function updateSword() {
+  function updateSword(step) {
     // 天使同士が近いほど速く回転
     const dist = Math.hypot(angels[0].x - angels[1].x, angels[0].y - angels[1].y);
     const minDist = 50;
@@ -505,8 +510,8 @@
     const clamped = Math.max(minDist, Math.min(maxDist, dist));
     const speedMultiplier = 1 + (1 - (clamped - minDist) / (maxDist - minDist)) * 2.5;
 
-    sword.angle += 0.2 * speedMultiplier;
-    sword.t += 0.015 * speedMultiplier;
+    sword.angle += 0.2 * speedMultiplier * step;
+    sword.t += 0.015 * speedMultiplier * step;
 
     const rawSine = (Math.sin(sword.t) + 1) / 2;
     const ratio = 0.15 + rawSine * 0.70;
@@ -572,20 +577,20 @@
       this.dodgeDirY = Math.random() < 0.5 ? 1 : -1;
     }
 
-    update() {
-      this.animFrame += 0.15;
+    update(step) {
+      this.animFrame += 0.15 * step;
 
       if (this.returning) {
-        this.x -= this.baseSpeed * 2.0;
+        this.x -= this.baseSpeed * 2.0 * step;
         return;
       }
 
       if (this.isPausing) {
-        this.updatePause();
+        this.updatePause(step);
         return;
       }
 
-      this.x += this.speed;
+      this.x += this.speed * step;
 
       if (this.pauseCount < this.maxPauses && this.x >= this.nextPauseX) {
         this.isPausing = true;
@@ -598,13 +603,13 @@
       }
     }
 
-    updatePause() {
-      this.pauseTimer++;
+    updatePause(step) {
+      this.pauseTimer += step;
       this.lookAngle = Math.sin(this.pauseTimer * 0.2) * 0.6;
 
       // 天使から遠ざかるように上下に逃げる
       if (this.type === 'super_cunning') {
-        this.y += this.dodgeDirY * 1.8;
+        this.y += this.dodgeDirY * 1.8 * step;
         if (this.y < 50) { this.y = 50; this.dodgeDirY = 1; }
         if (this.y > H - 50) { this.y = H - 50; this.dodgeDirY = -1; }
       }
@@ -722,10 +727,14 @@
   }
 
   // ---------------------------------------------------------
-  // 入力（マウス・タッチ共通: Pointer Events）
+  // 入力（マウス・マルチタッチ共通: Pointer Events）
   // ---------------------------------------------------------
-  let draggedAngel = null;
-  let dragOffsetY = 0;
+  const activeDrags = new Map(); // pointerId -> { angel, offsetY }
+
+  function clearDrags() {
+    activeDrags.forEach(({ angel }) => { angel.isDragging = false; });
+    activeDrags.clear();
+  }
 
   function toCanvasPos(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -735,13 +744,13 @@
     };
   }
 
-  function handleStart(clientX, clientY) {
-    const pos = toCanvasPos(clientX, clientY);
+  function handleStart(e) {
+    const pos = toCanvasPos(e.clientX, e.clientY);
 
     switch (game.phase) {
       case 'select':
         for (const btn of DIFF_BUTTONS) {
-          if (pos.x >= 150 && pos.x <= 650 && pos.y >= btn.y && pos.y <= btn.y + btn.height) {
+          if (pos.x >= DIFF_BTN_X && pos.x <= DIFF_BTN_X + DIFF_BTN_W && pos.y >= btn.y && pos.y <= btn.y + btn.height) {
             playSE('select');
             startGame(btn.id);
             return;
@@ -755,10 +764,10 @@
 
       case 'play':
         for (const angel of angels) {
-          if (Math.hypot(pos.x - angel.x, pos.y - angel.y) < angel.radius + 20) {
-            draggedAngel = angel;
+          if (!angel.isDragging && Math.hypot(pos.x - angel.x, pos.y - angel.y) < angel.radius + 20) {
             angel.isDragging = true;
-            dragOffsetY = pos.y - angel.y;
+            activeDrags.set(e.pointerId, { angel, offsetY: pos.y - angel.y });
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 非対応環境は無視 */ }
             break;
           }
         }
@@ -767,20 +776,23 @@
     }
   }
 
-  function handleMove(clientX, clientY) {
-    if (!draggedAngel || game.phase !== 'play') return;
-    const pos = toCanvasPos(clientX, clientY);
-    draggedAngel.y = Math.max(draggedAngel.radius, Math.min(H - draggedAngel.radius, pos.y - dragOffsetY));
+  function handleMove(e) {
+    const drag = activeDrags.get(e.pointerId);
+    if (!drag || game.phase !== 'play') return;
+    const pos = toCanvasPos(e.clientX, e.clientY);
+    const { angel, offsetY } = drag;
+    angel.y = Math.max(angel.radius, Math.min(H - angel.radius, pos.y - offsetY));
   }
 
-  function handleEnd() {
-    if (!draggedAngel) return;
-    draggedAngel.isDragging = false;
-    draggedAngel = null;
+  function handleEnd(e) {
+    const drag = activeDrags.get(e.pointerId);
+    if (!drag) return;
+    drag.angel.isDragging = false;
+    activeDrags.delete(e.pointerId);
   }
 
-  canvas.addEventListener('pointerdown', e => handleStart(e.clientX, e.clientY));
-  window.addEventListener('pointermove', e => handleMove(e.clientX, e.clientY));
+  canvas.addEventListener('pointerdown', handleStart);
+  window.addEventListener('pointermove', handleMove);
   window.addEventListener('pointerup', handleEnd);
   window.addEventListener('pointercancel', handleEnd);
 
@@ -810,6 +822,7 @@
 
   /** 難易度選択画面へ戻る */
   function resetGame() {
+    clearDrags();
     game.phase = 'select';
     game.humans = [];
     game.slashed = [];
@@ -818,14 +831,14 @@
   // ---------------------------------------------------------
   // 更新処理
   // ---------------------------------------------------------
-  function updateDescend() {
-    game.descendProgress = Math.min(1, game.descendProgress + 0.02);
+  function updateDescend(step) {
+    game.descendProgress = Math.min(1, game.descendProgress + 0.02 * step);
 
     const ease = Math.sin((game.descendProgress * Math.PI) / 2);
     angels[0].y = -60 + (angels[0].targetY + 60) * ease;
     angels[1].y = -120 + (angels[1].targetY + 120) * ease;
 
-    updateSword();
+    updateSword(step);
     draw(0, false);
 
     if (game.descendProgress >= 1) {
@@ -835,15 +848,15 @@
     }
   }
 
-  function updateFlood() {
-    game.floodTimer++;
-    game.floodX += 12;
+  function updateFlood(step) {
+    game.floodTimer += step;
+    game.floodX += 12 * step;
 
     game.humans = game.humans.filter(h => h.x >= game.floodX);
 
     for (const drop of rainDrops) {
-      drop.y += drop.speed;
-      drop.x -= 3;
+      drop.y += drop.speed * step;
+      drop.x -= 3 * step;
       if (drop.y > H) drop.y = -20;
       if (drop.x < 0) drop.x = W;
     }
@@ -862,11 +875,12 @@
     return 'cunning';
   }
 
-  function updatePlay() {
-    game.elapsed += 1 / 60;
+  function updatePlay(dt, step) {
+    game.elapsed += dt;
     if (game.elapsed >= GAME_CONFIG.TOTAL_TIME_SEC) {
       game.elapsed = GAME_CONFIG.TOTAL_TIME_SEC;
       game.phase = 'clear';
+      clearDrags();
       playSE('flood');
       angels.forEach(a => { a.ascending = true; });
     }
@@ -875,14 +889,14 @@
     const lastYears = isLastYears(year);
     const diff = getDiff();
 
-    updateSword();
+    updateSword(step);
 
     // 切断エフェクト
-    game.slashed.forEach(s => s.update());
+    game.slashed.forEach(s => s.update(step));
     game.slashed = game.slashed.filter(s => s.life > 0);
 
     // 出現
-    game.spawnTimer++;
+    game.spawnTimer += step;
     const interval = lastYears ? diff.spawnInterval * 0.5 : diff.spawnInterval;
     if (game.spawnTimer > interval) {
       game.humans.push(new Character(chooseSpawnType(lastYears)));
@@ -892,7 +906,7 @@
     // 各キャラの更新と当たり判定
     for (let i = game.humans.length - 1; i >= 0; i--) {
       const h = game.humans[i];
-      h.update();
+      h.update(step);
 
       // 引き返し完了
       if (h.returning && h.x < -40) {
@@ -906,6 +920,7 @@
         game.humans.splice(i, 1);
         game.lives = 0;
         game.phase = 'over';
+        clearDrags();
         playSE('damage');
         continue;
       }
@@ -958,7 +973,7 @@
       ctx.save();
       ctx.fillStyle = btn.color;
       ctx.beginPath();
-      ctx.roundRect(150, btn.y, 500, btn.height, 12);
+      ctx.roundRect(DIFF_BTN_X, btn.y, DIFF_BTN_W, btn.height, 12);
       ctx.fill();
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = 4;
@@ -967,11 +982,11 @@
       ctx.fillStyle = '#ffffff';
       ctx.font = font(900, 20);
       ctx.textAlign = 'left';
-      ctx.fillText(t(btn.keyName), 175, btn.y + 36);
+      ctx.fillText(t(btn.keyName), DIFF_BTN_X + 25, btn.y + 36);
 
       ctx.font = font(700, 13);
       ctx.textAlign = 'right';
-      ctx.fillText(t(btn.keyDesc), 630, btn.y + 36);
+      ctx.fillText(t(btn.keyDesc), DIFF_BTN_X + DIFF_BTN_W - 20, btn.y + 36);
       ctx.restore();
     }
   }
@@ -1105,17 +1120,23 @@
   }
 
   // ---------------------------------------------------------
-  // メインループ
+  // メインループ（フレームレート非依存: 60fps 基準の step を計算）
   // ---------------------------------------------------------
-  function frame() {
-    if (game.phase !== 'select') angels.forEach(a => a.update());
+  let lastTime = 0;
+
+  function frame(now) {
+    const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+    lastTime = now;
+    const step = dt * 60;
+
+    if (game.phase !== 'select') angels.forEach(a => a.update(step));
 
     switch (game.phase) {
       case 'select':  drawDifficultyScreen(); break;
-      case 'descend': updateDescend(); break;
-      case 'play':    updatePlay(); break;
+      case 'descend': updateDescend(step); break;
+      case 'play':    updatePlay(dt, step); break;
       case 'over':    draw(getYear(), false); break;
-      case 'clear':   updateFlood(); draw(GAME_CONFIG.TOTAL_YEARS, true); break;
+      case 'clear':   updateFlood(step); draw(GAME_CONFIG.TOTAL_YEARS, true); break;
     }
     requestAnimationFrame(frame);
   }
@@ -1127,5 +1148,5 @@
   i18n.init(document.getElementById('lang-switch'));
   document.title = `${t('title')} - BIBLE TASTE GAMES`;
   i18n.onChange(() => { document.title = `${t('title')} - BIBLE TASTE GAMES`; });
-  frame();
+  requestAnimationFrame(frame);
 })();

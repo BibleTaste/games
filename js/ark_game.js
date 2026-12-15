@@ -11,7 +11,8 @@
   const I18N = {
     ja: {
       title: 'ノアの箱舟ゲーム',
-      lvl1: 'レベル1 (4種)', lvl2: 'レベル2 (8種)', lvl3: 'レベル3 (16種)', lvl4: 'レベルノア (49種)',
+      backBtn: '👈 ゲーム一覧に戻る',
+      lvl1: 'レベル1 (4種)', lvl2: 'レベル2 (8種)', lvl3: 'レベル3 (16種)', lvl4: (n = NOAH_COUNT) => `レベルノア (${n}種)`,
       instructions:
         '動物が1匹ずつやってくるよ！<br>' +
         '箱舟にまだ乗れるなら<strong>「乗せる」</strong>、もう定員がいっぱいなら<strong>「帰ってもらう」</strong>を選ぼう！<br>' +
@@ -34,7 +35,8 @@
     },
     kana: {
       title: 'のあの はこぶね',
-      lvl1: 'れべる1 (4しゅ)', lvl2: 'れべる2 (8しゅ)', lvl3: 'れべる3 (16しゅ)', lvl4: 'れべる のあ (49しゅ)',
+      backBtn: '👈 げーむ いちらんに もどる',
+      lvl1: 'れべる1 (4しゅ)', lvl2: 'れべる2 (8しゅ)', lvl3: 'れべる3 (16しゅ)', lvl4: (n = NOAH_COUNT) => `れべる のあ (${n}しゅ)`,
       instructions:
         'どうぶつが 1ひきずつ やってくるよ！<br>' +
         'はこぶねに まだのれるなら<strong>「のせる」</strong>、もう いっぱいなら<strong>「かえってもらう」</strong>を えらぼう！<br>' +
@@ -57,7 +59,8 @@
     },
     en: {
       title: 'ARK GAME',
-      lvl1: 'Level 1 (4 types)', lvl2: 'Level 2 (8 types)', lvl3: 'Level 3 (16 types)', lvl4: 'Noah Level (49 types)',
+      backBtn: '👈 Back to Games',
+      lvl1: 'Level 1 (4 types)', lvl2: 'Level 2 (8 types)', lvl3: 'Level 3 (16 types)', lvl4: (n = NOAH_COUNT) => `Noah Level (${n} types)`,
       instructions:
         'Animals arrive one by one!<br>' +
         'Tap <strong>"Board"</strong> if there\'s room, or <strong>"Reject"</strong> if capacity is full!<br>' +
@@ -159,8 +162,9 @@
     maxFemale: kind === 'forbidden' ? 0 : kind === 'clean' ? 4 : 1
   }));
 
-  /** レベルごとに使う動物数（先頭から何件か） */
-  const LEVEL_SIZES = { 1: 4, 2: 8, 3: 16, 4: Infinity };
+  /** レベルごとに使うデータ件数（先頭から何件か。レベル3はネフィリム含め17件＝動物16種） */
+  const LEVEL_SIZES = { 1: 4, 2: 8, 3: 17, 4: Infinity };
+  const NOAH_COUNT = ALL_ANIMALS.filter(a => !a.isForbidden).length;
 
   // ---------------------------------------------------------
   // 効果音
@@ -210,16 +214,33 @@
   const i18n = I18n.create(I18N);
   const t = (key, ...args) => i18n.t(key, ...args);
 
-  let currentLevel = 1;
-  let activeAnimals = [];
-  let totalTarget = 0;
-  let arkState = {};       // { [animalId]: { male, female } }
-  let currentVisitor = null;
-  let onboardCount = 0;
-  let isGameOver = false;
-  let isGameStarted = false;
-  let isAnimating = false;
-  let startTime = 0;
+  const state = {
+    level: 1,
+    activeAnimals: [],
+    totalTarget: 0,
+    ark: {},         // { [animalId]: { male, female } }
+    visitor: null,
+    onboardCount: 0,
+    isGameOver: false,
+    isGameStarted: false,
+    isAnimating: false,
+    startTime: 0,
+    elapsedSec: null,
+    timers: []
+  };
+
+  function schedule(fn, ms) {
+    const id = setTimeout(() => {
+      state.timers = state.timers.filter(tId => tId !== id);
+      fn();
+    }, ms);
+    state.timers.push(id);
+  }
+
+  function clearTimers() {
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+  }
 
   // ---------------------------------------------------------
   // 表示ヘルパー
@@ -238,9 +259,19 @@
   }
 
   function updateVisitorName() {
-    if (!currentVisitor) return;
-    const g = genderLabel(currentVisitor.gender);
-    el.vName.textContent = g ? `${animalName(currentVisitor)} ${g}` : animalName(currentVisitor);
+    if (!state.visitor) return;
+    const g = genderLabel(state.visitor.gender);
+    el.vName.textContent = g ? `${animalName(state.visitor)} ${g}` : animalName(state.visitor);
+  }
+
+  function renderClearTime() {
+    if (state.elapsedSec === null) {
+      el.clearTime.innerHTML = '';
+      return;
+    }
+    const minutes = Math.floor(state.elapsedSec / 60);
+    const seconds = (state.elapsedSec % 60).toFixed(1);
+    el.clearTime.innerHTML = `<div class="clear-time">${t('clearLabel')}: ${t('time', minutes, seconds)}</div>`;
   }
 
   function genderBadge(kind, count, max) {
@@ -251,12 +282,12 @@
   }
 
   function renderArk() {
-    el.arkTitle.textContent = t('arkTitle', onboardCount, totalTarget);
+    el.arkTitle.textContent = t('arkTitle', state.onboardCount, state.totalTarget);
 
-    el.arkGrid.innerHTML = activeAnimals
+    el.arkGrid.innerHTML = state.activeAnimals
       .filter(a => !a.isForbidden)
       .map(a => {
-        const s = arkState[a.id];
+        const s = state.ark[a.id];
         return `
           <div class="ark-card">
             <span class="emoji">${a.emoji}</span>
@@ -269,9 +300,11 @@
 
   /** 言語が変わったとき: 動的に作るテキストを更新 */
   function refreshLanguage() {
-    if (!isGameStarted && !isGameOver) setMessage(t('promptStart'));
+    document.title = `${t('title')} - BIBLE TASTE GAMES`;
+    if (!state.isGameStarted && !state.isGameOver) setMessage(t('promptStart'));
     renderArk();
     updateVisitorName();
+    renderClearTime();
   }
 
   // ---------------------------------------------------------
@@ -286,28 +319,31 @@
   }
 
   function changeLevel(level) {
-    currentLevel = level;
+    state.level = level;
     el.levelBtns.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.level) === level));
     resetGame();
   }
 
   function resetGame() {
-    onboardCount = 0;
-    isGameOver = false;
-    isGameStarted = false;
-    isAnimating = false;
-    currentVisitor = null;
+    clearTimers();
+    state.onboardCount = 0;
+    state.isGameOver = false;
+    state.isGameStarted = false;
+    state.isAnimating = false;
+    state.visitor = null;
+    state.elapsedSec = null;
 
-    activeAnimals = shuffle(ALL_ANIMALS.slice(0, LEVEL_SIZES[currentLevel]));
-    totalTarget = activeAnimals.reduce((sum, a) => sum + a.maxMale + a.maxFemale, 0);
+    state.activeAnimals = shuffle(ALL_ANIMALS.slice(0, LEVEL_SIZES[state.level]));
+    state.totalTarget = state.activeAnimals.reduce((sum, a) => sum + a.maxMale + a.maxFemale, 0);
 
-    arkState = {};
-    activeAnimals.forEach(a => { arkState[a.id] = { male: 0, female: 0 }; });
+    state.ark = {};
+    state.activeAnimals.forEach(a => { state.ark[a.id] = { male: 0, female: 0 }; });
 
-    el.body.className = 'page-ark';
+    el.body.classList.remove('success-bg', 'error-bg');
     el.rainbow.style.display = 'none';
-    el.ark.className = 'ark-container';
-    el.clearTime.innerHTML = '';
+    el.ark.classList.remove('sinking');
+    el.card.classList.remove('walk-in', 'board-in', 'walk-out');
+    renderClearTime();
     el.btnStart.style.display = 'inline-block';
     el.vEmoji.textContent = '❓';
     el.vName.textContent = '...';
@@ -318,24 +354,24 @@
   }
 
   function startGame() {
-    isGameStarted = true;
-    startTime = Date.now();
+    state.isGameStarted = true;
+    state.startTime = Date.now();
     el.btnStart.style.display = 'none';
     enableButtons(true);
-    setMessage(t('levelStart', currentLevel));
+    setMessage(t('levelStart', state.level));
     nextVisitor();
   }
 
   /** 次に来る動物を重み付き抽選（まだ乗せられる枠が多いほど出やすい。ネフィリムは重み3） */
   function pickVisitor() {
     const candidates = [];
-    activeAnimals.forEach(animal => {
+    state.activeAnimals.forEach(animal => {
       if (animal.isForbidden) {
         candidates.push({ animal, gender: 'none', weight: 3 });
         return;
       }
       ['male', 'female'].forEach(gender => {
-        const current = arkState[animal.id][gender];
+        const current = state.ark[animal.id][gender];
         const max = gender === 'male' ? animal.maxMale : animal.maxFemale;
         candidates.push({ animal, gender, weight: current < max ? (max - current) * 10 : 1 });
       });
@@ -350,31 +386,31 @@
   }
 
   function nextVisitor() {
-    if (isGameOver || !isGameStarted) return;
+    if (state.isGameOver || !state.isGameStarted) return;
 
     const { animal, gender } = pickVisitor();
-    currentVisitor = { ...animal, gender };
+    state.visitor = { ...animal, gender };
 
-    el.card.className = 'visitor-card';
+    el.card.classList.remove('walk-in', 'board-in', 'walk-out');
     void el.card.offsetWidth; // アニメーション再起動
-    el.vEmoji.textContent = currentVisitor.emoji;
+    el.vEmoji.textContent = state.visitor.emoji;
     updateVisitorName();
     el.card.classList.add('walk-in');
 
     playSE('appear');
-    isAnimating = false;
+    state.isAnimating = false;
   }
 
   function handleChoice(playerWantsToBoard) {
-    if (isGameOver || !isGameStarted || isAnimating || !currentVisitor) return;
-    isAnimating = true;
+    if (state.isGameOver || !state.isGameStarted || state.isAnimating || !state.visitor) return;
+    state.isAnimating = true;
 
-    const { id, gender, isForbidden } = currentVisitor;
-    const name = animalName(currentVisitor);
+    const { id, gender, isForbidden } = state.visitor;
+    const name = animalName(state.visitor);
     const g = genderLabel(gender);
 
-    const max = isForbidden ? 0 : (gender === 'male' ? currentVisitor.maxMale : currentVisitor.maxFemale);
-    const isFull = isForbidden || arkState[id][gender] >= max;
+    const max = isForbidden ? 0 : (gender === 'male' ? state.visitor.maxMale : state.visitor.maxFemale);
+    const isFull = isForbidden || state.ark[id][gender] >= max;
 
     // 選択が間違っていた → ゲームオーバー
     if (playerWantsToBoard === isFull) {
@@ -389,11 +425,11 @@
     if (playerWantsToBoard) {
       el.card.classList.add('board-in');
       playSE('board');
-      setTimeout(() => boardVisitor(id, gender, max, name, g), 400);
+      schedule(() => boardVisitor(id, gender, max, name, g), 400);
     } else {
       el.card.classList.add('walk-out');
       playSE('reject');
-      setTimeout(() => {
+      schedule(() => {
         setMessage(isForbidden ? t('turnedAwayForbidden', name) : t('turnedAwayFull', name, g), 'success');
         nextVisitor();
       }, 400);
@@ -401,14 +437,14 @@
   }
 
   function boardVisitor(id, gender, max, name, g) {
-    const now = ++arkState[id][gender];
-    onboardCount++;
+    const now = ++state.ark[id][gender];
+    state.onboardCount++;
 
     const info = max > 1 ? t('countInfo', now, max) : '';
     setMessage(t('boarded', name, g, info), 'success');
     renderArk();
 
-    if (onboardCount === totalTarget) {
+    if (state.onboardCount === state.totalTarget) {
       setMessage(t('allDone'), 'success');
       endGame(true);
     } else {
@@ -417,21 +453,18 @@
   }
 
   function endGame(isWin) {
-    isGameOver = true;
+    state.isGameOver = true;
     enableButtons(false);
 
     if (isWin) {
       playSE('win');
       el.body.classList.add('success-bg');
       el.rainbow.style.display = 'block';
-
-      const elapsed = (Date.now() - startTime) / 1000;
-      const minutes = Math.floor(elapsed / 60);
-      const seconds = (elapsed % 60).toFixed(1);
-      el.clearTime.innerHTML = `<div class="clear-time">${t('clearLabel')}: ${t('time', minutes, seconds)}</div>`;
+      state.elapsedSec = (Date.now() - state.startTime) / 1000;
+      renderClearTime();
     } else {
       el.body.classList.add('error-bg');
-      setTimeout(() => el.ark.classList.add('sinking'), 300);
+      schedule(() => el.ark.classList.add('sinking'), 300);
     }
   }
 
@@ -446,5 +479,6 @@
 
   i18n.onChange(refreshLanguage);
   i18n.init($('lang-switch'));
+  document.title = `${t('title')} - BIBLE TASTE GAMES`;
   resetGame();
 })();

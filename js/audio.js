@@ -50,7 +50,7 @@ const GameAudio = (() => {
     }
 
     gain.gain.setValueAtTime(vol, t0);
-    if (volCurve === 'exp') gain.gain.exponentialRampToValueAtTime(volEnd, t0 + dur);
+    if (volCurve === 'exp') gain.gain.exponentialRampToValueAtTime(Math.max(volEnd, 0.0001), t0 + dur);
     else gain.gain.linearRampToValueAtTime(volEnd, t0 + dur);
 
     osc.start(t0);
